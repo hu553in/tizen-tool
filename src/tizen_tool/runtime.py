@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import shutil
-import subprocess  # nosec B404
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def run(
     check: bool = True,
     capture_output: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # nosec B603
+    return subprocess.run(  # noqa: S603 - explicit argv list, no shell
         list(args),
         cwd=str(cwd) if cwd is not None else None,
         check=check,

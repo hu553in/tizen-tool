@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import subprocess  # nosec B404
+import subprocess
 import sys
 from pathlib import Path
 from shlex import join as shell_join

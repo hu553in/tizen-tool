@@ -7,7 +7,7 @@ import json
 import os
 import re
 import stat
-import subprocess  # nosec B404
+import subprocess
 from pathlib import Path
 
 SHA256_HEX_LENGTH = 64
@@ -37,7 +37,9 @@ def getenv_required(name: str) -> str:
 def run(
     args: list[str], *, check: bool = True, capture_output: bool = False
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, check=check, text=True, capture_output=capture_output)  # nosec B603
+    return subprocess.run(  # noqa: S603 - explicit argv list, no shell
+        args, check=check, text=True, capture_output=capture_output
+    )
 
 
 def sha256_file(path: Path) -> str:

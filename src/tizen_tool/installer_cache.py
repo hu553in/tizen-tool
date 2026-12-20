@@ -100,7 +100,7 @@ def download_file(url: str, destination: Path) -> None:
             bytes_written = 0
             next_progress_threshold = DOWNLOAD_PROGRESS_CHUNK_BYTES
             with (
-                urllib.request.urlopen(  # nosec B310
+                urllib.request.urlopen(  # noqa: S310 - scheme validated as https above
                     url, timeout=DOWNLOAD_SOCKET_TIMEOUT_SECONDS
                 ) as response,
                 destination.open("wb") as output,

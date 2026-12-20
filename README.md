@@ -18,7 +18,6 @@ CLI for building, re-signing, and installing Tizen web packages through Dockeriz
 - Python 3.15 or newer
 - Docker with `linux/amd64` support. Enable AMD64 emulation on ARM hosts.
 - `uv`
-- Make and Bun for repository tooling
 - Tizen signing profile directory with `profiles.xml` for building or re-signing
 - Tizen Studio version 3.7 or newer configured through `TIZEN_VERSION`
 
@@ -96,34 +95,21 @@ uv run --locked --no-dev tizen-tool --help
 
 ## Development
 
+Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+
 ```bash
-bunx lefthook install
+make install-deps
+lefthook install
 make check
 ```
 
-Run `make check-fix` to apply automatic fixes and then run the checks.
-
-Build the package into `dist/`:
-
-```bash
-make build
-```
-
-Focused checks:
-
-```bash
-make lint
-make lint-fix
-make check-hooks
-make check-types
-make check-deps
-make check-vulns
-make check-unused
-make check-security
-make check-build
-make check-workflows
-```
+Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
+(`make check-static-fix`) for offline static checks.
 
 Ruff infers the host CLI's Python version from `requires-python`. The bundled Ubuntu installer has a
 per-file Python 3.14 target matching its separate runtime; `make check-types` also checks it with
 that version.
+
+## License
+
+[MIT](LICENSE)
