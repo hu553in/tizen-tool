@@ -6,7 +6,6 @@ from pathlib import Path
 from shlex import join as shell_join
 from typing import Annotated
 
-import click
 import typer
 
 from .docker_ops import execute_build, execute_install, execute_resign
@@ -198,24 +197,15 @@ def format_called_process_error(exc: subprocess.CalledProcessError) -> str:
 
 
 def main() -> int:
-    exit_code = 0
     try:
-        app(standalone_mode=False)
+        app()
     except ToolError as exc:
         eprint(str(exc))
-        exit_code = 1
+        return 1
     except subprocess.CalledProcessError as exc:
         eprint(format_called_process_error(exc))
-        exit_code = exc.returncode or 1
+        return exc.returncode or 1
     except OSError as exc:
         eprint(f"Failed to run external command: {exc}")
-        exit_code = 1
-    except click.ClickException as exc:
-        exc.show()
-        exit_code = exc.exit_code
-    except typer.Exit as exc:
-        exit_code = exc.exit_code
-    except KeyboardInterrupt:
-        eprint("Interrupted")
-        exit_code = 130
-    return exit_code
+        return 1
+    return 0

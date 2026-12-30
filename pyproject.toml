@@ -8,13 +8,12 @@ license = "MIT"
 requires-python = ">=3.15.0"
 
 dependencies = [
-  "click>=8.5.1",
   "defusedxml>=0.7.1",
   "ifaddr>=0.2.0",
   "pathspec>=1.1.1",
   "pydantic>=2.14.4",
   "pydantic-settings>=2.16.4",
-  "typer>=0.29.3",
+  "typer>=0.30.1",
 ]
 
 [project.scripts]
@@ -27,14 +26,14 @@ Repository = "https://github.com/hu553in/tizen-tool"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[dependency-groups]
+dev = ["deptry>=0.25.1", "ruff>=0.17.8", "ty>=1.5.0"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/tizen_tool"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src/tizen_tool", "/LICENSE", "/README.md", "/pyproject.toml"]
-
-[dependency-groups]
-dev = ["deptry>=0.25.1", "ruff>=0.17.7", "ty>=1.4.0"]
 
 [tool.uv]
 link-mode = "copy"

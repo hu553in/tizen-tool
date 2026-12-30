@@ -103,8 +103,8 @@ lefthook install
 make check
 ```
 
-Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
-(`make check-static-fix`) for offline static checks.
+Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
+`make check-static` or `make check-static-fix`.
 
 Ruff infers the host CLI's Python version from `requires-python`. The bundled Ubuntu installer has a
 per-file Python 3.14 target matching its separate runtime; `make check-types` also checks it with
