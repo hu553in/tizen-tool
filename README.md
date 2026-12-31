@@ -90,12 +90,13 @@ uv run --locked --no-dev tizen-tool --help
 - `install` mounts the package directory read-only and installs by package name over `sdb`
 - Installers are cached under `<CACHE_DIR>/installers/`
 - Temporary files are stored under `<CACHE_DIR>/tmp/`
+- `build` skips both cache directories when copying the source tree
 - Docker images are reused while their identifying labels match the requested configuration
 - Use `--rebuild` to refresh the base image and rebuild all layers
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+Requires Make, Bun, `lefthook`, `actionlint`, `cog`, `shfmt`, and `shellcheck`.
 
 ```bash
 make install-deps

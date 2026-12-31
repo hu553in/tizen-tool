@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import (
     AliasChoices,
@@ -13,7 +14,7 @@ from pydantic import (
     computed_field,
     field_validator,
 )
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from .errors import ToolError
 from .paths import cache_root, env_file_path, working_directory
@@ -107,7 +108,7 @@ class CommonSettings(BaseSettings):
     )
 
     tizen_version: str = Field(validation_alias="TIZEN_VERSION")
-    required_packages: list[str] = Field(validation_alias="REQUIRED_PACKAGES")
+    required_packages: Annotated[list[str], NoDecode] = Field(validation_alias="REQUIRED_PACKAGES")
     cache_dir: Path = Field(default_factory=cache_root, validation_alias="CACHE_DIR")
 
     @computed_field
@@ -117,7 +118,7 @@ class CommonSettings(BaseSettings):
 
     @field_validator("tizen_version")
     @classmethod
-    def validate_tizen_version(_cls, value: str) -> str:  # noqa: N804 - unused class argument
+    def validate_tizen_version(cls, value: str) -> str:
         version = value.strip()
         if parse_tizen_version(version) < MIN_SUPPORTED_TIZEN_VERSION:
             min_version = ".".join(str(part) for part in MIN_SUPPORTED_TIZEN_VERSION)
@@ -128,9 +129,19 @@ class CommonSettings(BaseSettings):
             )
         return version
 
+    @field_validator("required_packages", mode="before")
+    @classmethod
+    def parse_required_packages(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ValueError("must be a JSON array of package names") from exc
+
     @field_validator("required_packages")
     @classmethod
-    def validate_required_packages(_cls, value: list[str]) -> list[str]:  # noqa: N804 - unused class argument
+    def validate_required_packages(cls, value: list[str]) -> list[str]:
         packages: list[str] = []
         seen: set[str] = set()
         for package in value:
@@ -145,7 +156,7 @@ class CommonSettings(BaseSettings):
 
     @field_validator("cache_dir", mode="before")
     @classmethod
-    def normalize_cache_dir(_cls, value: Any) -> Path:  # noqa: N804 - unused class argument
+    def normalize_cache_dir(cls, value: Any) -> Path:
         if value in (None, ""):
             return cache_root()
         return resolve_working_path(value)
@@ -157,7 +168,7 @@ class SigningSettings(CommonSettings):
 
     @field_validator("profiles_dir", mode="before")
     @classmethod
-    def normalize_profiles_dir(_cls, value: Any) -> Path | None:  # noqa: N804 - unused class argument
+    def normalize_profiles_dir(cls, value: Any) -> Path | None:
         if value in (None, ""):
             return None
         return resolve_working_path(value)
@@ -172,12 +183,12 @@ class BuildSettings(SigningSettings):
 
     @field_validator("src_dir", mode="before")
     @classmethod
-    def normalize_src_dir(_cls, value: Any) -> Path:  # noqa: N804 - unused class argument
+    def normalize_src_dir(cls, value: Any) -> Path:
         return resolve_working_path(value)
 
     @field_validator("buildignore_file", mode="before")
     @classmethod
-    def normalize_buildignore_file(_cls, value: Any) -> Path | None:  # noqa: N804 - unused class argument
+    def normalize_buildignore_file(cls, value: Any) -> Path | None:
         if value in (None, ""):
             return None
         return resolve_working_path(value)
@@ -194,17 +205,17 @@ class InstallSettings(CommonSettings):
 
     @field_validator("package_file", mode="before")
     @classmethod
-    def normalize_package_file(_cls, value: Any) -> Path:  # noqa: N804 - unused class argument
+    def normalize_package_file(cls, value: Any) -> Path:
         return normalize_package_file_path(value)
 
     @field_validator("package_file")
     @classmethod
-    def validate_package_file(_cls, value: Path) -> Path:  # noqa: N804 - unused class argument
+    def validate_package_file(cls, value: Path) -> Path:
         return validate_wgt_path(value)
 
     @field_validator("tv_ip")
     @classmethod
-    def normalize_tv_ip(_cls, value: str) -> str:  # noqa: N804 - unused class argument
+    def normalize_tv_ip(cls, value: str) -> str:
         return normalize_tv_serial(value)
 
 
@@ -216,12 +227,12 @@ class ResignSettings(SigningSettings):
 
     @field_validator("package_file", mode="before")
     @classmethod
-    def normalize_package_file(_cls, value: Any) -> Path:  # noqa: N804 - unused class argument
+    def normalize_package_file(cls, value: Any) -> Path:
         return normalize_package_file_path(value)
 
     @field_validator("package_file")
     @classmethod
-    def validate_package_file(_cls, value: Path) -> Path:  # noqa: N804 - unused class argument
+    def validate_package_file(cls, value: Path) -> Path:
         return validate_wgt_path(value)
 
 

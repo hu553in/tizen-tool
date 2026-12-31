@@ -2,6 +2,8 @@
 
 SHELL := /bin/bash -euo pipefail
 
+SHELL_FILES := src/tizen_tool/resources/*.sh
+
 .PHONY: install-deps
 install-deps:
 	uv sync --all-groups --locked
@@ -11,12 +13,15 @@ lint:
 	bun fmt --check
 	uv run --locked ruff check
 	uv run --locked ruff format --check
+	shfmt -d $(SHELL_FILES)
+	shellcheck $(SHELL_FILES)
 
 .PHONY: lint-fix
 lint-fix:
 	bun fmt
 	uv run --locked ruff check --fix
 	uv run --locked ruff format
+	shfmt -w $(SHELL_FILES)
 
 .PHONY: check-types
 check-types:

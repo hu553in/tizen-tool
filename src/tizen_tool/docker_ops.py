@@ -6,7 +6,7 @@ import tempfile
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from .bundled_resources import build_context_fingerprint, materialize_build_context
+from .bundled_resources import build_context_fingerprint, materialize_build_context, resource_bytes
 from .errors import ToolError
 from .installer_cache import ensure_cached_installer
 from .paths import installer_cache_root, temp_root
@@ -122,11 +122,7 @@ def ensure_image(settings: CommonSettings, *, force_rebuild: bool) -> None:
 
 
 def docker_run_tizen(
-    image_tag: str,
-    *,
-    docker_args: Sequence[str],
-    inner_script: str,
-    script_args: Iterable[str] = (),
+    image_tag: str, *, docker_args: Sequence[str], script: str, script_args: Iterable[str] = ()
 ) -> None:
     run(
         [
@@ -141,7 +137,7 @@ def docker_run_tizen(
             "-euo",
             "pipefail",
             "-c",
-            inner_script,
+            resource_bytes(script).decode("utf-8"),
             "bash",
             *script_args,
         ]
@@ -166,16 +162,9 @@ def execute_build(settings: BuildSettings) -> None:
         temp_dir = Path(temp_dir_raw)
         package_temp_dir = temp_dir / "package"
         log_step(f"Copying project files into temporary build directory: {settings.src_dir}")
-        copy_project_tree(settings.src_dir, package_temp_dir, settings.buildignore_file)
-
-        inner_script = """
-trap 'cat /home/tizen/tizen-studio-data/cli/logs/cli.log 2>/dev/null || true' ERR
-profile="$1"
-
-tizen cli-config profiles.path=/profiles/profiles.xml
-tizen build-web -- /package -out /package/build
-tizen package --type wgt --sign "$profile" -- /package/build
-""".strip()
+        copy_project_tree(
+            settings.src_dir, package_temp_dir, settings.buildignore_file, settings.cache_dir
+        )
 
         log_step("Running Tizen web build and packaging")
         docker_run_tizen(
@@ -186,7 +175,7 @@ tizen package --type wgt --sign "$profile" -- /package/build
                 "-v",
                 f"{settings.profiles_dir}:/profiles:ro",
             ],
-            inner_script=inner_script,
+            script="build.sh",
             script_args=[settings.profile],
         )
 
@@ -204,33 +193,11 @@ def execute_install(settings: InstallSettings) -> None:
     package_dir = settings.package_file.parent
     package_name = settings.package_file.name
 
-    inner_script = """
-trap 'cat /home/tizen/tizen-studio-data/cli/logs/cli.log 2>/dev/null || true' ERR
-package_name="$1"
-tv_serial="$2"
-package_dir="$3"
-
-# Tizen CLI extracts config.xml beside the package.
-install_dir="$(mktemp -d)"
-cp -- "$package_dir/$package_name" "$install_dir/$package_name"
-
-cleanup() {
-  sdb disconnect "$tv_serial" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-
-if ! sdb devices | awk 'NR > 1 {print $1}' | grep -Fx -- "$tv_serial" >/dev/null 2>&1; then
-  sdb connect "$tv_serial"
-fi
-
-tizen install --name "$package_name" --serial "$tv_serial" -- "$install_dir"
-""".strip()
-
     log_step(f"Installing package on TV {settings.tv_ip}: {settings.package_file}")
     docker_run_tizen(
         settings.image_tag,
         docker_args=["-v", f"{package_dir}:{package_dir}:ro", "-w", str(package_dir)],
-        inner_script=inner_script,
+        script="install.sh",
         script_args=[package_name, settings.tv_ip, str(package_dir)],
     )
     log_success(f"Installed package on {settings.tv_ip}: {settings.package_file}")
@@ -245,16 +212,6 @@ def execute_resign(settings: ResignSettings) -> None:
     resigned_dir = package_dir / "resigned"
     ensure_ignored_directory(resigned_dir)
 
-    inner_script = """
-trap 'cat /home/tizen/tizen-studio-data/cli/logs/cli.log 2>/dev/null || true' ERR
-profile="$1"
-package_file="$2"
-resigned_dir="$3"
-
-tizen cli-config profiles.path=/profiles/profiles.xml
-tizen package --type wgt --sign "$profile" -o "$resigned_dir" -- "$package_file"
-""".strip()
-
     log_step(f"Re-signing package: {settings.package_file}")
     docker_run_tizen(
         settings.image_tag,
@@ -266,7 +223,7 @@ tizen package --type wgt --sign "$profile" -o "$resigned_dir" -- "$package_file"
             "-w",
             str(package_dir),
         ],
-        inner_script=inner_script,
+        script="resign.sh",
         script_args=[settings.profile, str(settings.package_file), str(resigned_dir)],
     )
 

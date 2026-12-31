@@ -30,6 +30,7 @@ jobs:
       - uses: hu553in/repo-ops/.github/actions/setup-tools@main
         with:
           lefthook: 'true'
+          shfmt: 'true'
       - run: make install-deps
       - run: make check
       # The build context needs a locally cached Tizen installer that is not stored in Git.
