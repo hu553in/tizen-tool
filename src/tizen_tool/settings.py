@@ -17,7 +17,7 @@ from pydantic import (
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from .errors import ToolError
-from .paths import cache_root, env_file_path, working_directory
+from .paths import ENV_FILE_NAME, cache_root, working_directory
 
 DEFAULT_TV_PORT = 26101
 MAX_PORT = 65535
@@ -101,10 +101,7 @@ def parse_tizen_version(version: str) -> tuple[int, ...]:
 
 class CommonSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(env_file_path()),
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
+        env_file=ENV_FILE_NAME, env_file_encoding="utf-8", extra="ignore", populate_by_name=True
     )
 
     tizen_version: str = Field(validation_alias="TIZEN_VERSION")

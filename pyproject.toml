@@ -13,7 +13,7 @@ dependencies = [
   "pathspec>=1.1.1",
   "pydantic>=2.14.4",
   "pydantic-settings>=2.16.4",
-  "typer>=0.30.1",
+  "typer>=0.31.0",
 ]
 
 [project.scripts]
@@ -27,10 +27,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-dev = ["deptry>=0.25.1", "ruff>=0.17.8", "ty>=1.5.0"]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/tizen_tool"]
+dev = [
+  "deptry>=0.25.1",
+  "pysentry-rs>=0.5.1",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.17.8",
+  "ty>=1.5.0",
+]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src/tizen_tool", "/LICENSE", "/README.md", "/pyproject.toml"]
@@ -38,6 +42,10 @@ include = ["/src/tizen_tool", "/LICENSE", "/README.md", "/pyproject.toml"]
 [tool.uv]
 link-mode = "copy"
 exclude-newer = "3 days"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=tizen_tool --cov-report=term-missing --cov-fail-under=95"
 
 [tool.ruff]
 line-length = 100
@@ -70,6 +78,10 @@ select = [
 [tool.ruff.lint.isort]
 split-on-trailing-comma = false
 
+[tool.ruff.lint.per-file-ignores]
+# Pytest uses assert statements and literal expected values.
+"tests/**" = ["S101", "PLR2004"]
+
 [tool.ruff.format]
 skip-magic-trailing-comma = true
 
@@ -78,6 +90,3 @@ fail_on = "low"
 
 [tool.pysentry.sources]
 enabled = ["pypa", "pypi", "osv"]
-
-[tool.deptry]
-known_first_party = ["tizen_tool"]

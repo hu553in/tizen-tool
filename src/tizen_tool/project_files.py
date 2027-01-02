@@ -4,8 +4,8 @@ import os
 import shutil
 from pathlib import Path
 
-from defusedxml import ElementTree
-from pathspec import PathSpec
+from defusedxml import DefusedXmlException, ElementTree
+from pathspec import GitIgnoreSpec
 
 from .errors import ToolError
 from .paths import installer_cache_root, temp_root
@@ -17,7 +17,7 @@ def validate_profiles(profiles_dir: Path, profile: str) -> None:
         raise ToolError(f"profiles.xml is not found: {profiles_xml}")
     try:
         root = ElementTree.parse(profiles_xml).getroot()
-    except ElementTree.ParseError as exc:
+    except (ElementTree.ParseError, DefusedXmlException) as exc:
         raise ToolError(f"Failed to parse profiles.xml: {exc}") from exc
 
     for element in root.iter():
@@ -27,11 +27,11 @@ def validate_profiles(profiles_dir: Path, profile: str) -> None:
     raise ToolError(f"Profile {profile!r} is not present in {profiles_xml}")
 
 
-def load_ignore_spec(ignore_file: Path | None) -> PathSpec | None:
+def load_ignore_spec(ignore_file: Path | None) -> GitIgnoreSpec | None:
     if ignore_file is None:
         return None
     lines = ignore_file.read_text(encoding="utf-8").splitlines()
-    return PathSpec.from_lines("gitwildmatch", lines)
+    return GitIgnoreSpec.from_lines(lines)
 
 
 def copy_project_tree(

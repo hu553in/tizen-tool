@@ -2,8 +2,6 @@
 
 SHELL := /bin/bash -euo pipefail
 
-SHELL_FILES := src/tizen_tool/resources/*.sh
-
 .PHONY: install-deps
 install-deps:
 	uv sync --all-groups --locked
@@ -13,15 +11,15 @@ lint:
 	bun fmt --check
 	uv run --locked ruff check
 	uv run --locked ruff format --check
-	shfmt -d $(SHELL_FILES)
-	shellcheck $(SHELL_FILES)
+	shfmt -d src
+	shfmt -f=0 src | xargs -0 -r shellcheck --
 
 .PHONY: lint-fix
 lint-fix:
 	bun fmt
 	uv run --locked ruff check --fix
 	uv run --locked ruff format
-	shfmt -w $(SHELL_FILES)
+	shfmt -w src
 
 .PHONY: check-types
 check-types:
@@ -34,13 +32,17 @@ check-deps:
 
 .PHONY: check-vulns
 check-vulns:
-	uv tool run --python '>=3.13' --exclude-newer 3d --no-build 'pysentry-rs>=0.5.1' .
+	uv run --locked pysentry-rs .
 
 .PHONY: check-build
 check-build:
 	output_dir="$$(mktemp -d)"; \
 	trap 'rm -rf "$$output_dir"' EXIT; \
 	uv build --out-dir "$$output_dir"
+
+.PHONY: test
+test:
+	uv run --locked pytest
 
 .PHONY: check-static
 check-static: lint check-types check-deps
@@ -52,7 +54,7 @@ check-static-fix: lint-fix
 	$(MAKE) check-static
 
 .PHONY: check
-check: check-static check-vulns check-build
+check: check-static check-vulns check-build test
 
 .PHONY: check-fix
 check-fix: lint-fix

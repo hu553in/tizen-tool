@@ -12,10 +12,6 @@ def home_directory() -> Path:
     return Path.home().resolve()
 
 
-def env_file_path() -> Path:
-    return working_directory() / ENV_FILE_NAME
-
-
 def cache_root() -> Path:
     return home_directory() / CACHE_ROOT_NAME
 
